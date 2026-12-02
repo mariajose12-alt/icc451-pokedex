@@ -14,7 +14,7 @@ Usaremos **Drift sobre SQLite** como fuente de verdad. La interfaz observa *Stre
 
 - La clave primaria de cada entidad del catálogo es el **id de PokeAPI** (estable entre sincronizaciones).
 - Favoritos y resultados de trivia están en **tablas independientes del catálogo y sin borrado en cascada**, para que la sincronización no pueda afectarlos (PS-11, OF-21).
-- Se definen índices por nombre, número de Pokédex y generación para las consultas de búsqueda y filtro.
+- Se definen índices para las consultas de filtro, orden y ranking: generación, nombre, tipo y puntaje de trivia. El número de Pokédex ya queda indexado por su restricción `UNIQUE`. Detalle y justificación en [persistencia-y-sincronizacion.md](../persistencia-y-sincronizacion.md#índices-rnf-ren-02) (schemaVersion 5).
 
 ## Alternativas consideradas
 

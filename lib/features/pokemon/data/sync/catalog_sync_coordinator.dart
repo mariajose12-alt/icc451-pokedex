@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:pokedex/core/network/network_exceptions.dart';
+import 'package:pokedex/core/network/retry_transient.dart';
 import 'package:pokedex/features/pokemon/data/datasources/local/pokemon_local_datasource.dart';
 import 'package:pokedex/features/pokemon/data/datasources/remote/pokemon_remote_datasource.dart';
 import 'package:pokedex/features/pokemon/data/models/pokemon_dto.dart';
@@ -25,13 +25,9 @@ class CatalogSyncCoordinator {
     this.retryDelays = defaultRetryDelays,
   });
 
-  /// Esperas antes de cada reintento: se duplican (backoff exponencial).
+  /// Esperas antes de cada reintento: 1, 2 y 4 s (backoff exponencial).
   /// 3 esperas = 3 reintentos como máximo (RNF-RES-02, PS-10).
-  static const List<Duration> defaultRetryDelays = <Duration>[
-    Duration(seconds: 2),
-    Duration(seconds: 4),
-    Duration(seconds: 6),
-  ];
+  static const List<Duration> defaultRetryDelays = defaultBackoffDelays;
 
   final PokemonRemoteDataSource _remote;
   final PokemonLocalDataSource _local;
@@ -114,35 +110,11 @@ class CatalogSyncCoordinator {
 
   /// Pide una página, con reintentos.
   Future<CatalogPageDto> _fetchWithRetries(int cursor) {
-    return _withRetries(
+    return retryTransient(
       () => _remote.fetchCatalogPage(afterId: cursor, pageSize: pageSize),
-      'la página tras id $cursor',
+      delays: retryDelays,
+      what: 'la página tras id $cursor',
     );
-  }
-
-  /// Ejecuta [action] y, si falla por algo pasajero, la repite esperando cada
-  /// vez más (RNF-RES-02). Lo que no se arregla esperando se lanza de inmediato.
-  Future<T> _withRetries<T>(Future<T> Function() action, String what) async {
-    var attempt = 0;
-
-    while (true) {
-      try {
-        return await action();
-      } on PokeApiException catch (error) {
-        final canRetry = _isTransient(error) && attempt < retryDelays.length;
-        if (!canRetry) {
-          rethrow;
-        }
-
-        final delay = retryDelays[attempt];
-        attempt++;
-        debugPrint(
-          'Sync: falló $what ($error). '
-          'Reintento $attempt/${retryDelays.length} en ${delay.inSeconds} s',
-        );
-        await Future<void>.delayed(delay);
-      }
-    }
   }
 
   // Descarga de efectividades en curso (para no pedirlas dos veces a la vez).
@@ -185,28 +157,16 @@ class CatalogSyncCoordinator {
         return;
       }
 
-      final items = await _withRetries(
+      final items = await retryTransient(
         _remote.fetchTypeEfficacies,
-        'las efectividades de tipos',
+        delays: retryDelays,
+        what: 'las efectividades de tipos',
       );
       await _local.saveEfficacies(items);
     } catch (error) {
       // Se registra y se sigue: no afecta al estado del catálogo.
       debugPrint('Sync: no se pudieron guardar las efectividades ($error)');
     }
-  }
-
-  /// ¿Puede arreglarse solo con esperar y volver a intentar?
-  /// RateLimit no: insistir solo gastaría más cuota de la hora.
-  bool _isTransient(PokeApiException error) {
-    return switch (error) {
-      NoConnectionException() ||
-      RequestTimeoutException() ||
-      ServerErrorException() => true,
-      RateLimitException() ||
-      GraphQlResponseException() ||
-      UnexpectedNetworkException() => false,
-    };
   }
 
   Future<void> _markFailedQuietly() async {

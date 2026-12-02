@@ -37,7 +37,7 @@ La pantalla solo lee de Drift (OF-16, OF-17). Leer datos remotos directamente en
 - La alteración queda registrada, lo que sirve para la demostración de PA-16.
 
 **En contra**
-- Más sincronizaciones consumen más de la cuota de 100 solicitudes por hora. Lo amortiguan el deduplicado de solicitudes en curso y los reintentos de 2, 4 y 6 s.
+- Más sincronizaciones consumen más de la cuota de 100 solicitudes por hora. Lo amortiguan el deduplicado de solicitudes en curso y los reintentos de 1, 2 y 4 s.
 - La detección con registro cubre el detalle; el catálogo completo se restaura por sobrescritura al sincronizar (cada 10 min como máximo, o al abrir el detalle), sin registro.
 - Se compara solo nombre y tipos, no cada campo.
 

@@ -8,7 +8,7 @@ import 'package:pokedex/core/connectivity/indicator/connectivity_indicator_cubit
 import 'package:pokedex/core/di/service_locator.dart';
 import 'package:pokedex/core/network/api_outage_simulator.dart';
 import 'package:pokedex/core/sync/sync_info.dart';
-import 'package:pokedex/features/pokemon/data/preferences/catalog_query_store.dart';
+import 'package:pokedex/features/pokemon/domain/repositories/catalog_query_repository.dart';
 import 'package:pokedex/features/favorites/presentation/favorites_page.dart';
 import 'package:pokedex/features/pokemon/domain/repositories/pokemon_repository.dart';
 import 'package:pokedex/features/pokemon/presentation/bloc/catalog_bloc.dart';
@@ -113,7 +113,7 @@ final GoRouter appRouter = GoRouter(
                     BlocProvider<CatalogBloc>(
                       create: (context) => CatalogBloc(
                         repository: getIt<PokemonRepository>(),
-                        queryStore: getIt<CatalogQueryStore>(),
+                        queryStore: getIt<CatalogQueryRepository>(),
                       )..add(const CatalogStarted()),
                     ),
                   ],

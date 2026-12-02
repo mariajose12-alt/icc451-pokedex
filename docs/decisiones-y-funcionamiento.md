@@ -148,8 +148,8 @@ Tres ideas para explicar en la defensa:
 - **Upsert.** Se inserta si no existe y se actualiza si existe, por la clave estable (el id de PokeAPI). Por eso sincronizar tres veces seguidas deja el mismo número de registros (PA-13).
 - **Por qué nunca `insertOrReplace`.** Reemplazar una fila equivale a borrarla y reinsertarla. Si hay filas que dependen de ella con borrado en cascada, se perderían.
 - **Una sola a la vez [Implementado].** Si se pide sincronizar mientras hay una en curso, se devuelve la misma operación y no se hacen llamadas nuevas.
-- **Reintentos [Diseño].** Backoff exponencial con máximo de intentos (valores por definir).
-- **Restauración de datos alterados [Diseño].** Si alguien modifica un dato del catálogo en la base local, la app lo detecta y lo restaura con la versión de PokeAPI (al iniciar, al reconectar, al abrir el detalle y de forma periódica). El mecanismo exacto (sobrescribir en cada actualización o comparar hashes) está **pendiente de decidir** (PS-12).
+- **Reintentos [Implementado].** Backoff exponencial de 1, 2 y 4 s con un máximo de 3 reintentos, solo para errores transitorios (PS-10).
+- **Restauración de datos alterados [Implementado].** Si alguien modifica un dato del catálogo en la base local, la app lo detecta y lo restaura con la versión de PokeAPI (al iniciar, al reconectar, al abrir el detalle y de forma periódica). El mecanismo es sobrescribir con el dato remoto en cada sincronización, y al abrir el detalle además se registra qué difería (PS-12, ADR-0014).
 
 ## 8. Persistencia: las tablas y por qué son así
 
@@ -163,7 +163,7 @@ Tres ideas para explicar en la defensa:
 | `favorites` | Favoritos del usuario | **Sin borrado en cascada**: independiente del catálogo |
 | `sync_metadata` | Estado por recurso | Guarda la última sincronización exitosa, el estado (`ok`, `syncing` o `failed`) y el cursor para reanudar |
 
-Índices **planificados** (todavía no definidos): `name` (búsqueda), `generation_id` (filtro) y `type_id` en la relación con tipos. Hoy existen las claves primarias, la unicidad de `national_dex_number` y las claves foráneas.
+Índices (esquema v5): `generation_id` (filtro), `name` (orden), `type_id` en la relación con tipos (filtro) y `score` en los resultados de trivia (ranking). Además existen los de las claves primarias y la unicidad de `national_dex_number`. Detalle en [persistencia-y-sincronizacion.md](persistencia-y-sincronizacion.md).
 
 Detalles que ayudan a entender:
 
