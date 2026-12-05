@@ -50,7 +50,7 @@ Los datos del usuario (favoritos, resultados de trivia) viven solo en el disposi
 
 ```bash
 git clone https://github.com/mariajose12-alt/icc451-pokedex
-cd cd icc451-pokedex
+cd icc451-pokedex
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs   # genera el código de Drift
 flutter devices
