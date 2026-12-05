@@ -1,11 +1,13 @@
 import 'dart:convert';
 
 import 'package:pokedex/features/pokemon/domain/entities/catalogo_query.dart';
+import 'package:pokedex/features/pokemon/domain/repositories/catalog_query_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Guarda y recupera el último criterio del catálogo (RF-FIL-04).
-/// Vive en data porque usa SharedPreferences; el Bloc solo ve este contrato.
-class CatalogQueryStore {
+/// Vive en data porque usa SharedPreferences; el Bloc solo ve el contrato
+/// [CatalogQueryRepository].
+class CatalogQueryStore implements CatalogQueryRepository {
   CatalogQueryStore({required this._preferences});
 
   static const String _key = 'catalog_query';
@@ -13,6 +15,7 @@ class CatalogQueryStore {
   final SharedPreferences _preferences;
 
   /// Criterio guardado, o el criterio por defecto si no hay nada o está roto.
+  @override
   CatalogoQuery load() {
     final raw = _preferences.getString(_key);
     if (raw == null) {
@@ -37,6 +40,7 @@ class CatalogQueryStore {
     }
   }
 
+  @override
   Future<void> save(CatalogoQuery query) {
     final map = <String, dynamic>{
       'nombre': query.nombre,

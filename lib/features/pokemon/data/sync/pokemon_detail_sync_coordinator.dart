@@ -23,12 +23,8 @@ class PokemonDetailSyncCoordinator {
   /// segundos. Debe ser corto: la comprobación de OF-19 ocurre al abrirlo.
   static const Duration defaultMinInterval = Duration(seconds: 10);
 
-  /// Mismas esperas que el catálogo: 2, 4 y 6 segundos (RNF-RES-02).
-  static const List<Duration> defaultRetryDelays = <Duration>[
-    Duration(seconds: 2),
-    Duration(seconds: 4),
-    Duration(seconds: 6),
-  ];
+  /// Mismas esperas que el catálogo: 1, 2 y 4 segundos (RNF-RES-02).
+  static const List<Duration> defaultRetryDelays = defaultBackoffDelays;
 
   final PokemonRemoteDataSource _remote;
   final PokemonDetailLocalDataSource _local;

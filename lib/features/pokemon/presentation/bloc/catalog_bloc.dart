@@ -2,8 +2,8 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pokedex/core/errors/failures.dart';
 import 'package:pokedex/features/pokemon/domain/entities/catalogo_query.dart';
-import 'package:pokedex/features/pokemon/data/preferences/catalog_query_store.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon.dart';
+import 'package:pokedex/features/pokemon/domain/repositories/catalog_query_repository.dart';
 import 'package:pokedex/features/pokemon/domain/repositories/pokemon_repository.dart';
 
 import 'catalog_event.dart';
@@ -34,7 +34,7 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
   final Duration searchDebounce;
 
   final PokemonRepository _repository;
-  final CatalogQueryStore _queryStore;
+  final CatalogQueryRepository _queryStore;
   // Criterio actual. Empieza con lo que se guardó la última vez.
   CatalogoQuery _query;
 

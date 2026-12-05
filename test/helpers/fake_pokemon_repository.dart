@@ -1,11 +1,10 @@
 import 'dart:async';
 
 import 'package:pokedex/core/errors/failures.dart';
+import 'package:pokedex/features/pokemon/domain/entities/catalogo_query.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon_type.dart';
 import 'package:pokedex/features/pokemon/domain/repositories/pokemon_repository.dart';
-
-import '../../domain/entities/catalogo_query.dart';
 
 /// Escenarios que simula el repositorio falso.
 enum FakeScenario {

@@ -15,7 +15,7 @@ Docente: Freddy Peña (fr.pena@ce.pucmm.edu.do).
 | Área | Estado |
 |---|---|
 | Estructura Clean Architecture por funcionalidades, DI con get_it y BLoC | Implementado |
-| Base de datos local con Drift (19 tablas, esquema v4) | Implementado |
+| Base de datos local con Drift (19 tablas, índices en filtros/orden, esquema v5) | Implementado |
 | Cliente GraphQL con timeout, errores tipados y reintentos con backoff | Implementado |
 | Sincronización remoto → local del catálogo y del detalle, con restauración (OF-19 a OF-21) | Implementado |
 | Monitor de conectividad e indicador global (4 estados) | Implementado |
@@ -24,21 +24,7 @@ Docente: Freddy Peña (fr.pena@ce.pucmm.edu.do).
 | Favoritos | Implementado |
 | Trivia (silueta, tiempo, pistas, ranking, logros) | Implementado |
 | Accesibilidad, i18n ES/EN, tema claro/oscuro | Implementado |
-| Pokémon Card compartible, Hero, mapa ilustrado de regiones, onboarding | Implementado || Área | Estado |
-|---|---|
-| Proyecto Flutter, linter estricto y repositorio (T-001) | Implementado |
-| Estructura Clean Architecture por funcionalidades (T-002) | Implementado |
-| Inyección de dependencias y BLoC (T-003) | Implementado |
-| Tema Material 3 y colores por tipo (T-004) | Implementado |
-| Router y shell de navegación (T-005) | Implementado |
-| Cliente GraphQL con timeout y errores tipados (T-010) | Implementado |
-| Contrato del repositorio y entidades del dominio | En desarrollo |
-| Base de datos local con Drift (T-006 a T-008) | En desarrollo |
-| Queries del catálogo y DTOs (T-011) | En desarrollo |
-| Monitor de conectividad e indicador global (T-012, T-013) | En desarrollo |
-| Sincronización remoto → local (T-014) | En desarrollo |
-| Catálogo con estados de carga, vacío y error (T-015, T-016) | En desarrollo |
-| Detalle, favoritos, búsqueda y filtros, trivia, resiliencia completa | Planificado (entrega final) |
+| Pokémon Card compartible, Hero, mapa ilustrado de regiones, onboarding | Implementado |
 
 ## 1. Descripción del proyecto
 
@@ -64,7 +50,7 @@ Los datos del usuario (favoritos, resultados de trivia) viven solo en el disposi
 
 ```bash
 git clone https://github.com/mariajose12-alt/icc451-pokedex
-cd pokedex
+cd icc451-pokedex
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs   # genera el código de Drift
 flutter devices
@@ -210,7 +196,7 @@ Errores diferenciados (excepciones tipadas): sin conexión, timeout, límite de 
 - **Catálogo:** páginas de 250 por cursor de id; cada página y su cursor se guardan en **una transacción**. Si se interrumpe, se reanuda desde el cursor (PS-07).
 - **Detalle:** se descarga al abrir el Pokémon, con 10 s mínimo entre consultas del mismo id.
 - **Sin duplicados:** upsert por el id de PokeAPI (nunca `insertOrReplace`).
-- **Reintentos:** backoff exponencial de 2, 4 y 6 s (máximo 3 reintentos) en catálogo y detalle.
+- **Reintentos:** backoff exponencial de 1, 2 y 4 s (máximo 3 reintentos).
 - **Concurrencia:** una sola sincronización a la vez por recurso; las demás reciben el mismo `Future`.
 - **Disparadores:** al iniciar (si el catálogo tiene más de 10 min), al reconectar (separación mínima de 2 min), al abrir el detalle, cada 15 min si el servicio está Online y manualmente desde Ajustes.
 - **Restauración (OF-19):** cada sync sobrescribe con el dato remoto. Al guardar un detalle se compara nombre y tipos y la diferencia queda en el log (`Integridad: #id difiere…`). Ver [ADR-0014](docs/adr/0014-integridad-del-catalogo-y-online-preferred.md).
@@ -222,7 +208,7 @@ flowchart TD
     B -- Sí --> C{¿Ya hay una sync en curso?}
     C -- Sí --> D[Se reutiliza la misma]
     C -- No --> E[Leer cursor de sync_metadata]
-    E --> F[Pedir página con reintentos 2/4/6 s]
+    E --> F[Pedir página con reintentos 1/2/4 s]
     F -- Falla --> G[Estado failed, cursor intacto]
     F -- OK --> H[Transacción: upsert + cursor]
     H --> I{¿Última página?}
@@ -234,7 +220,7 @@ flowchart TD
 
 **Estado: Implementado.**
 
-Base SQLite con Drift, esquema v4, con 19 tablas:
+Base SQLite con Drift, esquema v5 (v4 más índices), con 19 tablas:
 
 | Grupo | Tablas |
 |---|---|
@@ -384,6 +370,10 @@ Las tablas de movimientos, habilidades, evoluciones y trivia se agregan en la en
 - El monitor comprueba la API activamente; con el servicio Online repite la comprobación cada 5 min y, tras una caída, reintenta a 30 s, 1, 2 y 5 min.
 - En **Ajustes** hay un simulador de caída de la API para demostrar el estado «Servicio no disponible» con red activa (PA-08).
 
+  - **Cómo simular la caída de la API (PA-08):** Ajustes → «Simular caída de la API». Con la red activa, el indicador pasa a «Servicio no disponible» y los reintentos siguen el backoff de 1, 2 y 4 s.
+  
+  - **Inspector de base de datos (PA-16):** Android Studio → App Inspection → Database Inspector. Se edita el nombre de un Pokémon en la tabla `pokemons` y, al abrir su detalle, vuelve al valor de PokeAPI.
+
 ## 12. Funcionalidades adicionales implementadas
 
 **Estado: Implementado.** Tema claro y oscuro (ADR-0015), español/inglés, Pokémon Card compartible, animaciones Hero y microinteracciones, mapa ilustrado de regiones (ADR-0016), onboarding, vista cuadrícula/lista y trivia con ranking, logros y pistas.
@@ -412,6 +402,18 @@ El equipo utilizó **Claude (Anthropic)** como asistente para analizar los requi
 
 - [Decisiones y funcionamiento](docs/decisiones-y-funcionamiento.md)
 - [Registros de decisiones de arquitectura (ADR)](docs/adr/README.md)
+
+## Capturas de pantalla
+
+| Catálogo                        | Detalle                        | Favoritos                        | Trivia                        |
+|---------------------------------|--------------------------------|----------------------------------|-------------------------------|
+| ![](docs/capturas/catalogo.png) | ![](docs/capturas/detalle.png) | ![](docs/capturas/favoritos.png) | ![](docs/capturas/trivia.png) |
+
+Indicador global en sus cuatro estados:
+
+| Online                                  | Offline                                  | Servicio no disponible                         | Sincronizando                                  |
+|-----------------------------------------|------------------------------------------|------------------------------------------------|------------------------------------------------|
+| ![](docs/capturas/indicador-online.png) | ![](docs/capturas/indicador-offline.png) | ![](docs/capturas/indicador-no-disponible.png) | ![](docs/capturas/indicador-sincronizando.png) |
 
 ## Créditos y aviso legal
 

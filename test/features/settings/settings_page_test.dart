@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/core/connectivity/indicator/connectivity_indicator_cubit.dart';
 import 'package:pokedex/core/connectivity/service_availability.dart';
 import 'package:pokedex/core/sync/fake_sync_info_source.dart';
-import 'package:pokedex/features/pokemon/data/repositories/fake_pokemon_repository.dart';
 import 'package:pokedex/features/pokemon/presentation/cubit/catalog_view_mode_cubit.dart';
 import 'package:pokedex/features/settings/presentation/cubit/locale_cubit.dart';
 import 'package:pokedex/features/settings/presentation/cubit/theme_mode_cubit.dart';
@@ -15,6 +14,7 @@ import 'package:pokedex/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_connectivity_monitor.dart';
+import '../../helpers/fake_pokemon_repository.dart';
 import '../../helpers/fake_saved_pokemon_repository.dart';
 
 Future<({LocaleCubit locale, CatalogViewModeCubit view, ThemeModeCubit theme})>

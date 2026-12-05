@@ -56,6 +56,8 @@ class _CatalogSearchFieldState extends State<CatalogSearchField> {
         controller: _controller,
         onChanged: _enviar,
         textInputAction: TextInputAction.search,
+        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+        onSubmitted: (_) => FocusScope.of(context).unfocus(),
         decoration: InputDecoration(
           hintText: l10n.catalogSearchHint,
           prefixIcon: const Icon(Icons.search),

@@ -20,8 +20,8 @@ Una caché HTTP no cumple esto: solo recuerda respuestas idénticas ya hechas. A
 
 ## 2. Tabla de decisiones
 
-| # | Decisión | Motivo corto | ADR | Estado |
-|---|---|---|---|---|
+| # | Decisión | Motivo corto | ADR | Estado         |
+|---|---|---|---|----------------|
 | D1 | Drift (SQLite) como fuente de verdad | Consultas tipadas, streams reactivos | 0001, 0006 | [Implementado] |
 | D2 | BLoC / Cubit para el estado | Flujo explícito evento → estado | 0002 | [Implementado] |
 | D3 | `get_it`, inyección por constructor | Dependencias sustituibles | 0002 | [Implementado] |
@@ -37,13 +37,13 @@ Una caché HTTP no cumple esto: solo recuerda respuestas idénticas ya hechas. A
 | D13 | Colores por tipo con contraste ≥ 4.5:1 | Accesibilidad (WCAG 2.1 AA) | — | [Implementado] |
 | D14 | `StatefulShellRoute.indexedStack` | Cada pestaña conserva su estado, sin parpadeos | — | [Implementado] |
 | D15 | Indicador de conectividad en el shell | Un solo widget, visible en todas las pantallas | 0010 | [Implementado] |
-| D16 | Número de Pokédex = id de la especie | Coincide con el número nacional | — | [Diseño] |
+| D16 | Número de Pokédex = id de la especie | Coincide con el número nacional | — | [Implementado]       |
 | D17 | Monitor con verificación activa de la API | «Hay red» no es «la API funciona» (IND-02) | 0011 | [Implementado] |
 | D18 | Indicador con forma de lente y luces de Pokédex | Parte del diseño; no depende solo del color | 0010 | [Implementado] |
 | D19 | DTO y mapeador separados de la entidad | Un cambio en la API toca una sola capa | 0003 | [Implementado] |
 | D20 | Ventana de estabilidad de 1200 ms en el indicador | Evita parpadeos ante cambios breves (IND-06) | 0010 | [Implementado] |
 | D21 | DAO único del catálogo con escritura por página | Una página es atómica y la pantalla se actualiza sola | 0008 | [Implementado] |
-| D22 | Caché de imágenes en la carpeta de documentos | Las imágenes sobreviven al reinicio y a la limpieza del sistema (PA-10) | 0009 | [En desarrollo] |
+| D22 | Caché de imágenes en la carpeta de documentos | Las imágenes sobreviven al reinicio y a la limpieza del sistema (PA-10) | 0009 | [Implementado]       |
 | D23 | Sincronizador en la capa data; la pantalla solo ve el repositorio | La pantalla no depende de cursor, DTO ni Drift | 0012 | [Implementado] |
 | D24 | «Está sincronizando» se lee de la memoria, no de la base | Un cierre a mitad no deja el indicador atascado | 0012 | [Implementado] |
 
@@ -148,8 +148,8 @@ Tres ideas para explicar en la defensa:
 - **Upsert.** Se inserta si no existe y se actualiza si existe, por la clave estable (el id de PokeAPI). Por eso sincronizar tres veces seguidas deja el mismo número de registros (PA-13).
 - **Por qué nunca `insertOrReplace`.** Reemplazar una fila equivale a borrarla y reinsertarla. Si hay filas que dependen de ella con borrado en cascada, se perderían.
 - **Una sola a la vez [Implementado].** Si se pide sincronizar mientras hay una en curso, se devuelve la misma operación y no se hacen llamadas nuevas.
-- **Reintentos [Diseño].** Backoff exponencial con máximo de intentos (valores por definir).
-- **Restauración de datos alterados [Diseño].** Si alguien modifica un dato del catálogo en la base local, la app lo detecta y lo restaura con la versión de PokeAPI (al iniciar, al reconectar, al abrir el detalle y de forma periódica). El mecanismo exacto (sobrescribir en cada actualización o comparar hashes) está **pendiente de decidir** (PS-12).
+- **Reintentos [Implementado].** Backoff exponencial de 1, 2 y 4 s con un máximo de 3 reintentos, solo para errores transitorios (PS-10).
+- **Restauración de datos alterados [Implementado].** Si alguien modifica un dato del catálogo en la base local, la app lo detecta y lo restaura con la versión de PokeAPI (al iniciar, al reconectar, al abrir el detalle y de forma periódica). El mecanismo es sobrescribir con el dato remoto en cada sincronización, y al abrir el detalle además se registra qué difería (PS-12, ADR-0014).
 
 ## 8. Persistencia: las tablas y por qué son así
 
@@ -163,7 +163,7 @@ Tres ideas para explicar en la defensa:
 | `favorites` | Favoritos del usuario | **Sin borrado en cascada**: independiente del catálogo |
 | `sync_metadata` | Estado por recurso | Guarda la última sincronización exitosa, el estado (`ok`, `syncing` o `failed`) y el cursor para reanudar |
 
-Índices **planificados** (todavía no definidos): `name` (búsqueda), `generation_id` (filtro) y `type_id` en la relación con tipos. Hoy existen las claves primarias, la unicidad de `national_dex_number` y las claves foráneas.
+Índices (esquema v5): `generation_id` (filtro), `name` (orden), `type_id` en la relación con tipos (filtro) y `score` en los resultados de trivia (ranking). Además existen los de las claves primarias y la unicidad de `national_dex_number`. Detalle en [persistencia-y-sincronizacion.md](persistencia-y-sincronizacion.md).
 
 Detalles que ayudan a entender:
 

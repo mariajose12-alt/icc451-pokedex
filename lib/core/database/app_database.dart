@@ -63,13 +63,46 @@ class AppDatabase extends _$AppDatabase {
   //  3: datos del detalle bajo demanda: habilidades con nombre es/en,
   //     movimientos, egg groups, evoluciones y formas.
   //  4: trivia: datos por respuesta (tiempo, pistas, puntos) y logros.
+  //  5: índices para las consultas de filtro, orden y ranking (RNF-REN-02).
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
+
+  /// Índices propios de la app (RNF-REN-02). Se crean con SQL porque así no
+  /// dependen de regenerar el código de Drift. `IF NOT EXISTS` hace que sea
+  /// seguro ejecutarlos más de una vez.
+  ///
+  /// No se indexa lo que SQLite ya indexa solo: las claves primarias
+  /// (por ejemplo pokemon_types.pokemon_id, pokemon_stats.pokemon_id,
+  /// favorites.pokemon_id) y la columna UNIQUE national_dex_number.
+  /// Tampoco la búsqueda por nombre con LIKE '%texto%': un comodín al inicio
+  /// no puede usar índice, y son solo ~1025 filas.
+  static const List<String> indexStatements = <String>[
+    // Filtro por generación: WHERE generation_id IN (...).
+    'CREATE INDEX IF NOT EXISTS idx_pokemons_generation_id '
+        'ON pokemons (generation_id)',
+    // Orden por nombre: ORDER BY name evita ordenar en memoria.
+    'CREATE INDEX IF NOT EXISTS idx_pokemons_name ON pokemons (name)',
+    // Filtro por tipo: WHERE type_id IN (...) sobre la tabla de unión.
+    'CREATE INDEX IF NOT EXISTS idx_pokemon_types_type_id '
+        'ON pokemon_types (type_id)',
+    // Ranking de la trivia: ORDER BY score DESC.
+    'CREATE INDEX IF NOT EXISTS idx_trivia_results_score '
+        'ON trivia_results (score)',
+  ];
+
+  Future<void> _createIndexes() async {
+    for (final statement in indexStatements) {
+      await customStatement(statement);
+    }
+  }
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    // Base nueva: crea todas las tablas.
-    onCreate: (m) => m.createAll(),
+    // Base nueva: crea todas las tablas y sus índices.
+    onCreate: (m) async {
+      await m.createAll();
+      await _createIndexes();
+    },
 
     // Base que ya existía en una versión anterior: solo se añade lo nuevo.
     // No se borra nada, así que favoritos y catálogo se conservan.
@@ -98,6 +131,11 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(triviaAnswers, triviaAnswers.hintsUsed);
         await m.addColumn(triviaAnswers, triviaAnswers.points);
         await m.createTable(triviaAchievements);
+      }
+
+      if (from < 5) {
+        // Solo se crean índices: no cambia ningún dato.
+        await _createIndexes();
       }
     },
 

@@ -13,20 +13,18 @@ El enunciado (§11) pide que el equipo **defina, justifique y documente** doce d
 
 | PS | Tema | Decisión | Estado | Implementación |
 |---|---|---|---|---|
-| PS-01 | Modelo de datos local | Tablas relacionales con Drift, claves de PokeAPI | Decidido | Implementado (T-006 a T-008); índices planificados |
+| PS-01 | Modelo de datos local | Tablas relacionales con Drift, claves de PokeAPI | Decidido | Implementado (T-006 a T-008); índices desde el esquema v5 |
 | PS-02 | Carga inicial | Catálogo en 5 páginas en segundo plano; detalle bajo demanda | Decidido | Implementado (T-011, T-014) |
-| PS-03 | Política de actualización | Vigencia de 24 h (catálogo) y 7 días (detalle) | Propuesto | Planificado |
-| PS-04 | Sincronización automática y manual | Inicio, reconexión, detalle, periódica y manual | Decidido (intervalo periódico propuesto) | Parcial (monitor y sincronizador implementados; el disparo hoy es al abrir el catálogo; reconexión, periódica y detalle pendientes) |
+| PS-04 | Sincronización automática y manual | Inicio, reconexión, detalle, periódica y manual | Decidido | Implementado (inicio, reconexión, apertura del detalle, periódica cada 15 min y manual desde Ajustes) |
 | PS-05 | Identificación de registros | Id de PokeAPI como clave estable | Decidido | Implementado |
 | PS-06 | Prevención de duplicados | Upsert por clave y unicidad del número de Pokédex | Decidido | Implementado y probado con el sincronizador |
 | PS-07 | Sincronizaciones incompletas | Transacción por página y reanudación por cursor | Decidido | Implementado (T-014) |
 | PS-08 | Persistencia de imágenes | Caché en disco con respaldo offline | Propuesto (valores por confirmar) | En desarrollo (T-009) |
 | PS-09 | Registro de última sincronización | `sync_metadata` por recurso, expuesto al indicador | Decidido | Implementado (T-014) |
-| PS-10 | Recuperación ante fallos | Backoff exponencial con tope; migraciones de esquema | Propuesto | Planificado (T-035) |
+| PS-10 | Recuperación ante fallos | Backoff exponencial 1/2/4 s, máximo 3 reintentos; migraciones de esquema | Decidido | Implementado y probado |
 | PS-11 | Separación de datos de usuario | Tablas de usuario independientes del catálogo | Decidido | Implementado (T-007) |
-| PS-12 | Detección de alteraciones locales | Sobrescritura con el dato remoto en cada actualización | Propuesto | Planificado |
-| PS-03 | Política de actualización | Vigencia de 10 min (catálogo) y 10 s entre sincronizaciones del detalle | Propuesto (ADR-0014) | Implementado |
-| PS-12 | Detección de alteraciones locales | Sobrescritura con el dato remoto y registro de diferencias | Propuesto (ADR-0014) | Detalle implementado y probado; catálogo completo pendiente |
+| PS-03 | Política de actualización | Vigencia de 10 min (catálogo) y 10 s entre sincronizaciones del detalle | Decidido (ADR-0014) | Implementado |
+| PS-12 | Detección de alteraciones locales | Sobrescritura con el dato remoto y registro de diferencias | Decidido (ADR-0014) | Implementado: detalle con registro de diferencias; catálogo restaurado por sobrescritura en cada sincronización |
 ---
 
 ## PS-01 · Modelo de datos local
@@ -47,7 +45,22 @@ El enunciado (§11) pide que el equipo **defina, justifique y documente** doce d
 
 Para la entrega final se agregan movimientos y evoluciones.
 
-**Índices.** Hoy existen las claves primarias, la unicidad del número de Pokédex y del nombre del tipo, y las claves foráneas. Están **planificados** índices por nombre (búsqueda), generación (filtro) y tipo, que se agregan cuando se implementen la búsqueda y los filtros.
+### Índices (RNF-REN-02)
+
+SQLite indexa solo las claves primarias y las columnas `UNIQUE`. Además, desde el **esquema v5** la app crea estos índices con `CREATE INDEX IF NOT EXISTS` (constante `AppDatabase.indexStatements`, creados en `onCreate` y en `onUpgrade` desde una versión anterior):
+
+| Índice | Tabla (columna) | Consulta que acelera |
+|---|---|---|
+| `idx_pokemons_generation_id` | `pokemons (generation_id)` | Filtro por generación (RF-FIL-01) |
+| `idx_pokemons_name` | `pokemons (name)` | Orden por nombre (RF-FIL-03) |
+| `idx_pokemon_types_type_id` | `pokemon_types (type_id)` | Filtro por tipo: «qué Pokémon tienen el tipo X» (RF-FIL-01) |
+| `idx_trivia_results_score` | `trivia_results (score)` | Ranking de la trivia (RF-TRV-03) |
+
+**Ya cubierto sin índice propio:** orden por número (`national_dex_number` es `UNIQUE`), unión Pokémon–tipos y stats por Pokémon (clave primaria compuesta que empieza por `pokemon_id`), favoritos (clave primaria `pokemon_id`).
+
+**No se indexa la búsqueda por texto.** `LIKE '%texto%'` empieza con comodín y SQLite no puede usar un índice así; con ~1025 filas, recorrer la tabla es rápido. Indexarla solo añadiría costo de escritura en cada sincronización.
+
+**Verificación.** `test/core/database/indexes_test.dart` comprueba que los índices existen y que `EXPLAIN QUERY PLAN` del filtro por tipo usa `idx_pokemon_types_type_id`.
 
 **Relación con el Diagrama 6.** El modelo sigue el modelo conceptual del enunciado, que no impone un esquema físico, con estos ajustes justificados:
 
@@ -96,11 +109,11 @@ Un dato desactualizado **se sigue mostrando** (nunca se oculta) y se refresca en
 
 **Detalle del monitor de disponibilidad [Decidido].** Verificación activa de la API cada 5 minutos con el servicio en línea y a los 30 s, 1, 2 y 5 minutos (tope) con el servicio caído. Ver [ADR-0011](adr/0011-monitor-de-conectividad-verificacion-activa.md).
 
-**Intervalo de la sincronización periódica [Propuesto]:** entre 15 y 30 minutos.
+**Intervalo de la sincronización periódica [Decidido]:** 15 minutos.
 
 **Concurrencia [Implementado].** Solo una sincronización a la vez por recurso (RNF-RES-03): un nuevo disparo mientras hay otra en curso recibe esa misma operación y no genera llamadas nuevas.
 
-**Estado de los disparadores.** Hoy solo está conectado el inicio (el catálogo pide actualizar al abrirse) y la actualización manual del Bloc. Reconexión, apertura del detalle y periódica están pendientes.
+**Estado de los disparadores [Implementado].** Los cuatro automáticos y el manual están conectados: inicio, reconexión (forzada, con un mínimo de 2 minutos entre ejecuciones), apertura del detalle (sujeta a los 10 s de vigencia) y periódica cada 15 minutos solo si el servicio está disponible y el catálogo está desactualizado; el manual se pide desde Ajustes. El orquestador es `CatalogSyncScheduler`.
 
 ## PS-05 · Identificación de registros
 
@@ -140,7 +153,7 @@ Un dato desactualizado **se sigue mostrando** (nunca se oculta) y se refresca en
 - **Qué se guarda:** solo las imágenes que el usuario llega a ver. No se descargan por adelantado las 1025 imágenes en la primera ejecución (PS-02).
 - **Límite de espacio:** como máximo 300 archivos.
 - **Política de limpieza:** los archivos con más de 30 días sin usarse se descartan, además del límite anterior.
-- **Respaldo offline:** si una imagen no está disponible, se muestra una imagen de respaldo (`assets/images/dados.png`) sin errores (OF-08).
+- **Respaldo offline:** si una imagen no está disponible, se muestra un ícono de respaldo sin errores (OF-08).
 - **Registro:** la ruta local de cada imagen descargada se guarda en `artwork_local_path`.
 - **Verificación:** se comprobó en un dispositivo Android que el archivo persiste después de reiniciar la app.
 
@@ -156,15 +169,12 @@ Un dato desactualizado **se sigue mostrando** (nunca se oculta) y se refresca en
 
 ## PS-10 · Recuperación ante fallos
 
-**Propuesta [Propuesto].**
+**Decisión [Implementado].**
 
-- **Reintentos:** backoff exponencial de 2, 4, 8, 16 y 32 segundos, con un máximo de 5 intentos y un pequeño margen aleatorio (*jitter*) para no sincronizar reintentos. Pasado el límite, el recurso queda en «esperando reintento» hasta el siguiente disparador (RNF-RES-02).
+- **Reintentos:** backoff exponencial de **1, 2 y 4 segundos** (cada espera es el doble de la anterior), con un máximo de **3 reintentos** (4 intentos en total). Solo se reintenta lo transitorio: sin conexión, timeout y error de servidor; el límite de tasa (429) y los errores GraphQL no se reintentan, para no gastar la cuota de 100 solicitudes por hora. Pasado el límite, el recurso queda en `failed` con su cursor hasta el siguiente disparador (RNF-RES-02). Código: `retryTransient` en `core/network/retry_transient.dart`, usado por el catálogo, el detalle y las efectividades de tipos. Se eligieron esperas cortas (1, 2 y 4 s, 7 s en total) porque un fallo pasajero suele resolverse en segundos, el usuario ya está usando la interfaz sobre datos locales y no hay razón para prolongar la espera. Los reintentos siguen siendo pocos, así que no comprometen la cuota de 100 solicitudes por hora.
 - **Errores persistidos:** el estado de cada recurso (`ok`, `syncing` o `failed`) se guarda en los metadatos, así que sobrevive al cierre de la app.
 - **Un fallo nunca elimina datos locales válidos** (OF-04).
-- **Migraciones del esquema:** `schemaVersion` (hoy en la versión 1) con una estrategia de migración ya preparada (`MigrationStrategy`, que también activa las claves foráneas en cada apertura), de modo que un cambio de tablas en una versión futura no pierda los datos de favoritos ni de trivia.
-
-**Pendiente:** confirmar los valores del backoff y el límite de intentos.
-
+- **Migraciones del esquema:** `schemaVersion` (hoy en la versión 5: 3 añade el detalle, 4 la trivia y 5 los índices) con una estrategia de migración ya preparada (`MigrationStrategy`, que también activa las claves foráneas en cada apertura), de modo que un cambio de tablas en una versión futura no pierda los datos de favoritos ni de trivia.
 ## PS-11 · Separación de datos de usuario
 
 **Decisión [Decidido].** Los favoritos (y, en la entrega final, los resultados de trivia) viven en **tablas propias, independientes de las del catálogo**:
