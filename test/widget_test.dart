@@ -3,11 +3,11 @@ import 'package:pokedex/core/connectivity/connectivity_monitor.dart';
 import 'package:pokedex/core/di/service_locator.dart';
 import 'package:pokedex/core/sync/fake_sync_info_source.dart';
 import 'package:pokedex/core/sync/sync_info.dart';
-import 'package:pokedex/features/pokemon/data/repositories/fake_pokemon_repository.dart';
 import 'package:pokedex/features/pokemon/domain/repositories/pokemon_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/fake_connectivity_monitor.dart';
+import 'helpers/fake_pokemon_repository.dart';
 
 void main() {
   late SharedPreferences preferences;

@@ -20,8 +20,8 @@ Una caché HTTP no cumple esto: solo recuerda respuestas idénticas ya hechas. A
 
 ## 2. Tabla de decisiones
 
-| # | Decisión | Motivo corto | ADR | Estado |
-|---|---|---|---|---|
+| # | Decisión | Motivo corto | ADR | Estado         |
+|---|---|---|---|----------------|
 | D1 | Drift (SQLite) como fuente de verdad | Consultas tipadas, streams reactivos | 0001, 0006 | [Implementado] |
 | D2 | BLoC / Cubit para el estado | Flujo explícito evento → estado | 0002 | [Implementado] |
 | D3 | `get_it`, inyección por constructor | Dependencias sustituibles | 0002 | [Implementado] |
@@ -37,13 +37,13 @@ Una caché HTTP no cumple esto: solo recuerda respuestas idénticas ya hechas. A
 | D13 | Colores por tipo con contraste ≥ 4.5:1 | Accesibilidad (WCAG 2.1 AA) | — | [Implementado] |
 | D14 | `StatefulShellRoute.indexedStack` | Cada pestaña conserva su estado, sin parpadeos | — | [Implementado] |
 | D15 | Indicador de conectividad en el shell | Un solo widget, visible en todas las pantallas | 0010 | [Implementado] |
-| D16 | Número de Pokédex = id de la especie | Coincide con el número nacional | — | [Diseño] |
+| D16 | Número de Pokédex = id de la especie | Coincide con el número nacional | — | [Implementado]       |
 | D17 | Monitor con verificación activa de la API | «Hay red» no es «la API funciona» (IND-02) | 0011 | [Implementado] |
 | D18 | Indicador con forma de lente y luces de Pokédex | Parte del diseño; no depende solo del color | 0010 | [Implementado] |
 | D19 | DTO y mapeador separados de la entidad | Un cambio en la API toca una sola capa | 0003 | [Implementado] |
 | D20 | Ventana de estabilidad de 1200 ms en el indicador | Evita parpadeos ante cambios breves (IND-06) | 0010 | [Implementado] |
 | D21 | DAO único del catálogo con escritura por página | Una página es atómica y la pantalla se actualiza sola | 0008 | [Implementado] |
-| D22 | Caché de imágenes en la carpeta de documentos | Las imágenes sobreviven al reinicio y a la limpieza del sistema (PA-10) | 0009 | [En desarrollo] |
+| D22 | Caché de imágenes en la carpeta de documentos | Las imágenes sobreviven al reinicio y a la limpieza del sistema (PA-10) | 0009 | [Implementado]       |
 | D23 | Sincronizador en la capa data; la pantalla solo ve el repositorio | La pantalla no depende de cursor, DTO ni Drift | 0012 | [Implementado] |
 | D24 | «Está sincronizando» se lee de la memoria, no de la base | Un cierre a mitad no deja el indicador atascado | 0012 | [Implementado] |
 

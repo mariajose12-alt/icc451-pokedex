@@ -18,7 +18,7 @@ La tabla `pokemons` ya tiene `artworkUrl` (la URL remota) y `artworkLocalPath` (
 1. **Un único `CacheManager` propio**, creado con `Config` en `lib/core/cache/image_cache_manager.dart`, con clave fija (`pokedexImages`). Como el sistema de archivos por defecto (`IOFileSystem`) usa la carpeta temporal, se implementa una clase `_PersistentFileSystem` que crea los archivos con `LocalFileSystem` del paquete `file` dentro de la carpeta de documentos de la app.
 2. **Límites explícitos:** `maxNrOfCacheObjects` (300) y `stalePeriod` (30 días) se definen en `Config`, en un solo lugar, y se documentan en el README (PS-08).
 3. **Widgets con `cached_network_image`** que usan ese `CacheManager` y muestran una imagen de respaldo si la descarga falla o no hay conexión (OF-08). Se conectan en T-017.
-4. **Imagen de respaldo** en `assets/images/dados.png`, usada cuando no hay imagen local ni remota disponible.
+4. **Imagen de respaldo** la UI muestra el ícono de la Poke bola.
 5. **Registro de la ruta local:** después de descargar una imagen, la ruta se guarda en `artworkLocalPath` mediante `saveArtworkLocalPath` del DAO, para que la UI la encuentre sin volver a la red.
 6. **Solo se descargan imágenes al mostrarlas.** No se descarga el catálogo completo de imágenes en la primera ejecución (§4.1 y PS-02).
 

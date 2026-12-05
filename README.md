@@ -50,7 +50,7 @@ Los datos del usuario (favoritos, resultados de trivia) viven solo en el disposi
 
 ```bash
 git clone https://github.com/mariajose12-alt/icc451-pokedex
-cd pokedex
+cd cd icc451-pokedex
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs   # genera el código de Drift
 flutter devices
@@ -370,6 +370,10 @@ Las tablas de movimientos, habilidades, evoluciones y trivia se agregan en la en
 - El monitor comprueba la API activamente; con el servicio Online repite la comprobación cada 5 min y, tras una caída, reintenta a 30 s, 1, 2 y 5 min.
 - En **Ajustes** hay un simulador de caída de la API para demostrar el estado «Servicio no disponible» con red activa (PA-08).
 
+  - **Cómo simular la caída de la API (PA-08):** Ajustes → «Simular caída de la API». Con la red activa, el indicador pasa a «Servicio no disponible» y los reintentos siguen el backoff de 1, 2 y 4 s.
+  
+  - **Inspector de base de datos (PA-16):** Android Studio → App Inspection → Database Inspector. Se edita el nombre de un Pokémon en la tabla `pokemons` y, al abrir su detalle, vuelve al valor de PokeAPI.
+
 ## 12. Funcionalidades adicionales implementadas
 
 **Estado: Implementado.** Tema claro y oscuro (ADR-0015), español/inglés, Pokémon Card compartible, animaciones Hero y microinteracciones, mapa ilustrado de regiones (ADR-0016), onboarding, vista cuadrícula/lista y trivia con ranking, logros y pistas.
@@ -398,6 +402,18 @@ El equipo utilizó **Claude (Anthropic)** como asistente para analizar los requi
 
 - [Decisiones y funcionamiento](docs/decisiones-y-funcionamiento.md)
 - [Registros de decisiones de arquitectura (ADR)](docs/adr/README.md)
+
+## Capturas de pantalla
+
+| Catálogo                        | Detalle                        | Favoritos                        | Trivia                        |
+|---------------------------------|--------------------------------|----------------------------------|-------------------------------|
+| ![](docs/capturas/catalogo.png) | ![](docs/capturas/detalle.png) | ![](docs/capturas/favoritos.png) | ![](docs/capturas/trivia.png) |
+
+Indicador global en sus cuatro estados:
+
+| Online                                  | Offline                                  | Servicio no disponible                         | Sincronizando                                  |
+|-----------------------------------------|------------------------------------------|------------------------------------------------|------------------------------------------------|
+| ![](docs/capturas/indicador-online.png) | ![](docs/capturas/indicador-offline.png) | ![](docs/capturas/indicador-no-disponible.png) | ![](docs/capturas/indicador-sincronizando.png) |
 
 ## Créditos y aviso legal
 

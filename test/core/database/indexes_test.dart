@@ -20,7 +20,7 @@ void main() {
   Future<Set<String>> indicesDe(String tabla) async {
     final rows = await db
         .customSelect(
-          "SELECT name FROM sqlite_master "
+          'SELECT name FROM sqlite_master '
           "WHERE type = 'index' AND tbl_name = ? AND name LIKE 'idx_%'",
           variables: [Variable.withString(tabla)],
         )

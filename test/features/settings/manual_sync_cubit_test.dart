@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/core/errors/failures.dart';
-import 'package:pokedex/features/pokemon/data/repositories/fake_pokemon_repository.dart';
 import 'package:pokedex/features/settings/presentation/cubit/manual_sync_cubit.dart';
+
+import '../../helpers/fake_pokemon_repository.dart';
 
 /// Cuenta cuántas veces se pidió la descarga.
 class _CountingRepository extends FakePokemonRepository {

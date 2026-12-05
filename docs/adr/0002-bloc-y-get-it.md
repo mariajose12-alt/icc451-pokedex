@@ -6,7 +6,7 @@
 
 ## Contexto
 
-El enunciado exige una gestión de estado estructurada y reactiva que modele de forma explícita los estados de carga, éxito, error y ausencia de datos (OE-06), y dependencias inyectadas y sustituibles (RNF-MAN-03). Recomienda Riverpod o BLoC. La planificación inicial mencionaba Riverpod; el equipo eligió BLoC. Motivo del equipo: `[completar con la razón real]`.
+El enunciado exige una gestión de estado estructurada y reactiva que modele de forma explícita los estados de carga, éxito, error y ausencia de datos (OE-06), y dependencias inyectadas y sustituibles (RNF-MAN-03). Recomienda Riverpod o BLoC. La planificación inicial mencionaba Riverpod; el equipo eligió BLoC. Motivo del equipo: BLoC separa de forma explícita eventos y estados, lo que encaja con el modelado de carga, éxito, error y vacío que pide el enunciado, y el flujo evento → estado se puede seguir en consola con el `BlocObserver`.
 
 ## Decisión
 

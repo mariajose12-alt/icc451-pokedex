@@ -153,7 +153,7 @@ Un dato desactualizado **se sigue mostrando** (nunca se oculta) y se refresca en
 - **Qué se guarda:** solo las imágenes que el usuario llega a ver. No se descargan por adelantado las 1025 imágenes en la primera ejecución (PS-02).
 - **Límite de espacio:** como máximo 300 archivos.
 - **Política de limpieza:** los archivos con más de 30 días sin usarse se descartan, además del límite anterior.
-- **Respaldo offline:** si una imagen no está disponible, se muestra una imagen de respaldo (`assets/images/dados.png`) sin errores (OF-08).
+- **Respaldo offline:** si una imagen no está disponible, se muestra un ícono de respaldo sin errores (OF-08).
 - **Registro:** la ruta local de cada imagen descargada se guarda en `artwork_local_path`.
 - **Verificación:** se comprobó en un dispositivo Android que el archivo persiste después de reiniciar la app.
 
